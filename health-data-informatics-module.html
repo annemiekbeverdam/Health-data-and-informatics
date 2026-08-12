@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Data &amp; Public Health Informatics — Phase 1 Module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C2B45;
+    --ink-soft:#5B6472;
+    --paper:#EEF1EC;
+    --paper-raised:#FFFFFF;
+    --clinical:#B8752C;
+    --clinical-soft:#F3E3CC;
+    --population:#1F6F6B;
+    --population-soft:#D9EBE9;
+    --line:#D6D9D0;
+    --good:#2E7D46;
+    --good-soft:#E4F2E7;
+    --bad:#B23A3A;
+    --bad-soft:#F6E3E3;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Fraunces',Georgia,serif; margin:0; color:var(--ink);}
+  code, .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:var(--population);}
+  p{margin:0 0 .75rem;}
+  button{font-family:inherit; font-size:inherit;}
+  button:focus-visible, a:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- Rail ---------- */
+  .rail{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,241,236,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:.7rem 1rem;
+  }
+  .rail-track{
+    max-width:640px; margin:0 auto;
+    display:flex; align-items:center; justify-content:center; gap:.75rem;
+    flex-wrap:wrap;
+  }
+  .rail-pill{
+    display:inline-flex; align-items:center; gap:.4rem;
+    border:1px solid var(--line); border-radius:999px;
+    background:transparent; color:var(--ink-soft);
+    padding:.4rem .85rem; cursor:pointer; transition:all .2s;
+    font-size:.8rem; font-family:'IBM Plex Mono',monospace; letter-spacing:.02em;
+  }
+  .rail-dot{width:7px; height:7px; border-radius:50%; background:var(--line); flex-shrink:0;}
+  .rail-pill[data-mode="clinical"].active{border-color:var(--clinical); color:var(--clinical); background:var(--clinical-soft);}
+  .rail-pill[data-mode="clinical"].active .rail-dot{background:var(--clinical);}
+  .rail-pill[data-mode="population"].active{border-color:var(--population); color:var(--population); background:var(--population-soft);}
+  .rail-pill[data-mode="population"].active .rail-dot{background:var(--population);}
+  .rail-pill.complete::after{content:" ✓"; font-weight:600;}
+  .rail-connector{width:24px; height:1px; background:var(--line);}
+
+  /* ---------- Hero ---------- */
+  .hero{max-width:640px; margin:0 auto; padding:4.5rem 1.5rem 2.5rem; text-align:left;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.1em; font-size:.75rem; color:var(--ink-soft); margin:0 0 .75rem;}
+  .hero h1{font-size:clamp(2rem,5vw,3rem); font-weight:600; line-height:1.1; margin-bottom:1rem;}
+  .hero-sub{max-width:46ch; color:var(--ink-soft); font-size:1.05rem;}
+
+  .hero-card{
+    max-width:340px; margin:2rem auto 0.75rem; text-align:left;
+    background:var(--paper-raised); border:1px solid var(--line); border-left:4px solid var(--clinical);
+    border-radius:var(--radius); padding:1.1rem 1.25rem;
+    box-shadow:0 1px 3px rgba(28,43,69,.08);
+    transition:opacity .3s, transform .3s;
+  }
+  .card-id{font-family:'IBM Plex Mono',monospace; font-size:.7rem; letter-spacing:.06em; color:var(--ink-soft);}
+  .card-name{font-family:'Fraunces',serif; font-weight:600; font-size:1.1rem; margin:.3rem 0 .8rem;}
+  .card-row{display:flex; justify-content:space-between; gap:1rem; font-size:.82rem; padding:.35rem 0; border-top:1px solid var(--line);}
+  .card-row:first-of-type{border-top:none;}
+  .card-row span:first-child{color:var(--ink-soft);}
+  .hero-hint{text-align:center; font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--ink-soft); margin-top:.5rem;}
+
+  /* ---------- Bands / sections ---------- */
+  .band{width:100%;}
+  .band-clinical{background:linear-gradient(180deg, var(--paper) 0%, var(--paper) 100%);}
+  .band-bridge{background:linear-gradient(180deg, var(--clinical-soft), var(--population-soft));}
+  .band-population{background:var(--population-soft);}
+  .band-neutral{background:var(--paper);}
+
+  .wrap{max-width:640px; margin:0 auto; padding:3.5rem 1.5rem;}
+
+  .section-head{margin-bottom:1.75rem;}
+  .tag{
+    display:inline-block; font-family:'IBM Plex Mono',monospace; text-transform:uppercase;
+    font-size:.7rem; letter-spacing:.08em; padding:.25rem .65rem; border-radius:999px; border:1px solid currentColor;
+  }
+  .tag-clinical{color:var(--clinical);}
+  .tag-population{color:var(--population);}
+  .section-head h2{font-size:clamp(1.4rem,3vw,1.9rem); font-weight:600; margin-top:.6rem;}
+
+  .block{margin-bottom:2.75rem;}
+  .block h3{font-size:1.15rem; font-weight:600; margin-bottom:.6rem;}
+  .block > p{max-width:58ch;}
+
+  /* ---------- Trace accordion ---------- */
+  .trace-item{border-left:3px solid var(--line); padding-left:1rem; margin-bottom:.6rem;}
+  .trace-item.open{border-left-color:var(--clinical);}
+  .trace-toggle{
+    display:flex; align-items:center; justify-content:space-between; width:100%;
+    background:none; border:none; text-align:left; cursor:pointer;
+    padding:.55rem 0; color:var(--ink); font-weight:600; font-size:.95rem;
+  }
+  .trace-toggle .chev{transition:transform .2s; color:var(--ink-soft); flex-shrink:0; margin-left:.5rem;}
+  .trace-item.open .chev{transform:rotate(90deg);}
+  .trace-detail{max-height:0; overflow:hidden; transition:max-height .25s ease;}
+  .trace-item.open .trace-detail{max-height:220px;}
+  .trace-detail-inner{padding-bottom:.85rem; font-size:.9rem; color:var(--ink-soft);}
+  .data-name{font-family:'IBM Plex Mono',monospace; color:var(--clinical); font-weight:600;}
+
+  /* ---------- Types grid ---------- */
+  .types-grid{display:grid; grid-template-columns:1fr 1fr; gap:.9rem; margin-bottom:1rem;}
+  .type-card{border:1px solid var(--line); border-top:3px solid var(--clinical); border-radius:12px; background:var(--paper-raised); padding:1rem 1.1rem; cursor:pointer; transition:box-shadow .15s;}
+  .type-card.open{box-shadow:0 2px 10px rgba(28,43,69,.08);}
+  .type-card-head{display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:.95rem; gap:.5rem;}
+  .type-card .chev{transition:transform .2s; color:var(--ink-soft); flex-shrink:0;}
+  .type-card.open .chev{transform:rotate(90deg);}
+  .type-detail{max-height:0; overflow:hidden; transition:max-height .3s ease;}
+  .type-card.open .type-detail{max-height:280px;}
+  .type-detail-inner{padding-top:.6rem; font-size:.85rem; color:var(--ink-soft);}
+  .type-example{font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--clinical); display:block; margin:.5rem 0 .3rem;}
+  .types-note{font-size:.85rem; color:var(--ink-soft); max-width:58ch;}
+
+  .callout-card{
+    border:1px solid var(--line); border-top:3px solid var(--population); border-radius:12px;
+    background:var(--paper-raised); padding:1.25rem 1.4rem;
+  }
+  .callout-label{
+    font-family:'IBM Plex Mono',monospace; text-transform:uppercase; font-size:.7rem;
+    letter-spacing:.08em; color:var(--population); margin:0 0 .4rem;
+  }
+
+  /* ---------- Sort activity ---------- */
+  .sort-bins{display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:.7rem; margin-bottom:1.25rem;}
+  .sort-bin{
+    border:2px dashed var(--line); border-radius:12px; padding:.75rem .6rem;
+    text-align:center; font-weight:600; font-size:.85rem; color:var(--ink-soft);
+    cursor:pointer; min-height:100px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:.3rem;
+    background:var(--paper-raised); transition:all .15s;
+  }
+  .sort-bin.wrong-flash{border-color:var(--bad); background:var(--bad-soft);}
+  .bin-list{font-family:'IBM Plex Mono',monospace; font-size:.68rem; font-weight:400; color:var(--good); width:100%;}
+  .sort-items{display:flex; flex-wrap:wrap; gap:.55rem;}
+  .sort-item{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:10px;
+    padding:.55rem .85rem; font-size:.83rem; cursor:pointer; transition:all .15s; color:var(--ink);
+  }
+  .sort-item.selected{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink) inset;}
+  .sort-item.placed{opacity:.35; pointer-events:none; text-decoration:line-through;}
+  .sort-progress{font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--ink-soft); margin-top:.85rem;}
+
+  /* ---------- Quiz ---------- */
+  .quiz-q{margin-bottom:1.6rem;}
+  .quiz-q .q-text{font-weight:600; margin-bottom:.6rem;}
+  .quiz-options{display:flex; flex-direction:column; gap:.5rem;}
+  .quiz-option{
+    text-align:left; border:1px solid var(--line); border-radius:10px; padding:.65rem .9rem;
+    background:var(--paper-raised); cursor:pointer; transition:all .15s; color:var(--ink);
+  }
+  .quiz-option.correct{border-color:var(--good); background:var(--good-soft); color:var(--good);}
+  .quiz-option.incorrect{border-color:var(--bad); background:var(--bad-soft); color:var(--bad);}
+  .quiz-option[disabled]{cursor:default;}
+  .quiz-feedback{margin-top:.6rem; font-size:.85rem; color:var(--ink-soft); max-width:56ch;}
+
+  /* ---------- Bridge / zoom ---------- */
+  .bridge{text-align:center;}
+  .bridge-lead{font-family:'Fraunces',serif; font-style:italic; font-size:1.15rem; max-width:40ch; margin:0 auto 2rem;}
+  .zoom-stage{position:relative; height:220px; display:flex; align-items:center; justify-content:center; margin-bottom:1.5rem;}
+  .ghost-card{
+    position:absolute; width:38px; height:26px; background:var(--paper-raised);
+    border:1px solid var(--line); border-radius:4px; opacity:0;
+    transform:translate(var(--x,0),var(--y,0)) scale(.9);
+    animation:ghostIn .45s forwards;
+  }
+  @keyframes ghostIn{to{opacity:.9; transform:translate(var(--x,0),var(--y,0)) scale(1);}}
+  .zoom-chart{max-width:420px; margin:0 auto;}
+  .chart-title{font-weight:600; font-size:.9rem; margin-bottom:.5rem;}
+  .trend-svg{width:100%; height:auto;}
+  .chart-caption{font-size:.85rem; color:var(--ink-soft); max-width:44ch; margin:.75rem auto 0;}
+  .btn{
+    font-family:'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.05em; font-size:.8rem;
+    padding:.75rem 1.5rem; border-radius:999px; border:none; cursor:pointer; font-weight:600; transition:all .15s;
+  }
+  .btn-population{background:var(--population); color:#fff;}
+  .btn-population:hover:not(:disabled){background:#185b58;}
+  .btn:disabled{opacity:.5; cursor:default;}
+
+  /* ---------- Flow diagram ---------- */
+  .flow{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem;}
+  .flow-step{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:10px;
+    padding:.75rem .9rem; font-size:.82rem; max-width:150px; text-align:center; color:var(--ink);
+  }
+  .flow-arrow{color:var(--population); font-size:1.3rem; flex-shrink:0;}
+
+  /* ---------- Dashboard chart ---------- */
+  .illustrative-note{font-size:.75rem; color:var(--ink-soft); font-style:italic;}
+  .chart-panel{
+    display:flex; align-items:flex-end; gap:1rem; height:170px; margin:1rem 0 1.5rem;
+    padding:1.25rem 1rem .75rem; background:var(--paper-raised); border:1px solid var(--line); border-radius:12px;
+  }
+  .bar-wrap{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:.4rem;}
+  .bar-value{font-family:'IBM Plex Mono',monospace; font-size:.75rem; color:var(--ink-soft);}
+  .bar{width:100%; background:var(--population); border-radius:6px 6px 0 0;}
+  .bar-label{font-size:.7rem; text-align:center; color:var(--ink-soft); line-height:1.2;}
+
+  /* ---------- Match ---------- */
+  .match{display:grid; grid-template-columns:1fr 1fr; gap:.6rem 1.25rem;}
+  .match-col{display:flex; flex-direction:column; gap:.6rem;}
+  .match-chip{
+    border:1px solid var(--line); border-radius:10px; padding:.6rem .8rem; background:var(--paper-raised);
+    cursor:pointer; font-size:.83rem; text-align:left; transition:all .15s; color:var(--ink);
+  }
+  .match-chip.selected{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink) inset;}
+  .match-chip.matched{border-color:var(--good); background:var(--good-soft); color:var(--good); cursor:default; pointer-events:none;}
+  .match-chip.wrong-flash{border-color:var(--bad); background:var(--bad-soft);}
+  .match-progress{font-family:'IBM Plex Mono',monospace; font-size:.8rem; color:var(--ink-soft); margin-top:.85rem;}
+
+  /* ---------- Reflect / resources ---------- */
+  textarea{
+    width:100%; border:1px solid var(--line); border-radius:10px; padding:.85rem;
+    font-family:inherit; font-size:.9rem; resize:vertical; background:var(--paper-raised); color:var(--ink);
+  }
+  .reflect-note{font-size:.78rem; color:var(--ink-soft); margin-top:.4rem;}
+  .resource-list{padding-left:1.2rem; margin:0;}
+  .resource-list li{margin-bottom:.5rem; font-size:.92rem;}
+
+  footer{max-width:640px; margin:0 auto; padding:1.5rem 1.5rem 3rem; font-size:.78rem; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
+
+  @media (max-width:600px){
+    .types-grid{grid-template-columns:1fr;}
+    .match{grid-template-columns:1fr;}
+    .flow{flex-direction:column;}
+    .flow-arrow{transform:rotate(90deg);}
+  }
+</style>
+</head>
+<body>
+
+<div class="rail">
+  <div class="rail-track">
+    <button class="rail-pill" data-mode="clinical" id="pill-lo1"><span class="rail-dot"></span>LO1 · Health data</button>
+    <div class="rail-connector"></div>
+    <button class="rail-pill" data-mode="population" id="pill-lo2"><span class="rail-dot"></span>LO2 · Public health informatics</button>
+  </div>
+</div>
+
+<header class="hero">
+  <p class="eyebrow">Phase 1 · Digital Health</p>
+  <h1>Every record tells two stories</h1>
+  <p class="hero-sub">One is about a single patient. The other is about a whole population. This module walks through both — and how one becomes the other.</p>
+  <div class="hero-card" id="hero-card">
+    <div class="card-id">PATIENT RECORD · #04471</div>
+    <div class="card-name">Priya Nandakumar, 34</div>
+    <div class="card-row"><span>Presenting complaint</span><span>Persistent cough, 3 weeks</span></div>
+    <div class="card-row"><span>Seen by</span><span>Dr A. Whitford, General Practice</span></div>
+  </div>
+  <p class="hero-hint">↓ scroll to follow Priya's visit</p>
+</header>
+
+<main>
+
+<div class="band band-clinical">
+<section class="wrap" id="lo1">
+  <div class="section-head">
+    <span class="tag tag-clinical">Learning outcome 1</span>
+    <h2>Define health data and explain its types and uses</h2>
+  </div>
+
+  <div class="block">
+    <h3>What counts as health data?</h3>
+    <p>Health data is any information generated through contact with the health system or through research about health — a diagnosis code, a filled prescription, a hospital admission, a survey response. It's collected for a specific purpose in the moment (treating Priya, billing her visit) but, once aggregated, it can also answer questions no single record can: how common is this condition, is treatment working, where should services be targeted.</p>
+  </div>
+
+  <div class="block trace-block">
+    <h3>Trace Priya's visit</h3>
+    <p>Click each step below to see what data it creates and what that data gets used for.</p>
+    <div class="trace" id="trace"></div>
+  </div>
+
+  <div class="block types-block">
+    <h3>The main types of health data</h3>
+    <p>Broadly, health data gets used for four purposes: providing clinical care, generating population health statistics, managing the resources and performance of the health system, and developing policy. Which type of data you're looking at is a good clue to which of these purposes it mainly serves. The AIHW groups Australia's health data into four broad types — tap each one to see how it's collected and used.</p>
+    <div class="types-grid" id="types-grid"></div>
+    <p class="types-note">Australia's data landscape doesn't stop at these four. Data linkage projects — like the National Health Data Hub — combine several of these sources to follow a person's journey across the system, and emerging sources such as genomic data and electronic medical records are adding to the picture too. For the sorting activity below, though, these four categories are what you'll need.</p>
+  </div>
+
+  <div class="block sort-block">
+    <h3>Sort these into their data type</h3>
+    <p>Select an item, then tap the category it belongs to.</p>
+    <div class="sort-bins" id="sort-bins"></div>
+    <div class="sort-items" id="sort-items"></div>
+    <p class="sort-progress" id="sort-progress">0 of 6 placed</p>
+  </div>
+
+  <div class="block quiz-block">
+    <h3>Quick check</h3>
+    <div id="quiz-lo1"></div>
+  </div>
+
+  <div class="block">
+    <div class="callout-card">
+      <p class="callout-label">One system worth knowing</p>
+      <h3 style="margin-bottom:.5rem;">My Health Record</h3>
+      <p style="margin-bottom:0;">Australia's health data usually lives in many separate places — a GP's software, a pathology lab's database, a hospital's records. My Health Record works differently: it's a centralised, patient-controlled electronic record that draws pieces of this together — allergies, medications, pathology results, immunisation history — so the patient and their treating clinicians can see a fuller picture in one place. Every Australian has one by default, under an opt-out model. Governance rules also allow de-identified data from records like this to be used for research and public health purposes — the exact kind of system-level use covered next.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="band band-bridge">
+<section class="wrap bridge">
+  <p class="bridge-lead">Priya's record is one story. What happens when you have thousands of them?</p>
+  <div class="zoom-stage" id="zoom-stage">
+    <div class="hero-card" id="zoom-card" style="margin:0;">
+      <div class="card-id">PATIENT RECORD · #04471</div>
+      <div class="card-name">Priya Nandakumar, 34</div>
+      <div class="card-row"><span>Diagnosis</span><span>Community-acquired pneumonia</span></div>
+    </div>
+  </div>
+  <button class="btn btn-population" id="zoom-btn">Zoom out to population view →</button>
+</section>
+</div>
+
+<div class="band band-population">
+<section class="wrap" id="lo2">
+  <div class="section-head">
+    <span class="tag tag-population">Learning outcome 2</span>
+    <h2>Public health informatics and population-level improvement</h2>
+  </div>
+
+  <div class="block">
+    <h3>From records to systems</h3>
+    <p>Public health informatics is the applied field where information science, computer science and public health practice meet. It's the discipline concerned with designing and running the systems that turn scattered health records — like Priya's — into something a health department can act on: detecting an outbreak early, targeting a screening campaign, or measuring whether a policy is working.</p>
+  </div>
+
+  <div class="block flow-block">
+    <h3>How it works: notifiable disease surveillance</h3>
+    <p>If Priya's pneumonia turned out to be caused by a notifiable pathogen, here's the informatics system that would carry that single result into national action.</p>
+    <div class="flow" id="flow"></div>
+  </div>
+
+  <div class="block dashboard-block">
+    <h3>Read the dashboard</h3>
+    <p class="illustrative-note">Illustrative data, built for this activity — not official statistics.</p>
+    <div class="chart-panel" id="chart-panel"></div>
+    <div id="dash-question"></div>
+  </div>
+</section>
+</div>
+
+<div class="band band-neutral">
+<section class="wrap">
+  <div class="section-head">
+    <span class="tag" style="color:var(--ink-soft); border-color:var(--line);">Bringing it together</span>
+    <h2>Match the data to its purpose</h2>
+  </div>
+  <p>Pair each type of health data with the population-level function it supports.</p>
+  <div class="match" id="match"></div>
+  <p class="match-progress" id="match-progress">0 of 4 matched</p>
+
+  <div class="block reflect-block" style="margin-top:2.75rem;">
+    <h3>Before you go</h3>
+    <p>In your own words: why does Priya's data matter beyond her own care?</p>
+    <textarea id="reflect" rows="4" placeholder="Type your thoughts here..."></textarea>
+    <p class="reflect-note">Not scored or submitted — just for your own thinking.</p>
+  </div>
+
+  <div class="block">
+    <h3>Keep exploring</h3>
+    <ul class="resource-list">
+      <li><a href="https://www.aihw.gov.au/reports/australias-health/health-data-landscape" target="_blank" rel="noopener">AIHW — Australia's health data landscape</a></li>
+      <li><a href="https://www.health.gov.au/topics/health-data-and-medical-research/about-health-data" target="_blank" rel="noopener">Department of Health — About health data in Australia</a></li>
+      <li><a href="https://phii.org/defining-public-health-informatics/" target="_blank" rel="noopener">PHII — Defining public health informatics</a></li>
+      <li><a href="https://www.aihw.gov.au/reports/australias-health/digital-health" target="_blank" rel="noopener">AIHW — Digital health</a></li>
+    </ul>
+  </div>
+</section>
+</div>
+
+</main>
+
+<footer>Prototype · Digital Health curriculum · UOW Graduate School of Medicine</footer>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------- Trace ---------------- */
+  var traceData = [
+    {step:"GP consultation", data:"MBS claim lodged", use:"Administrative data — used to fund the visit and monitor how often GP services are used across the population."},
+    {step:"Pathology test ordered", data:"Pathology result recorded", use:"Clinical data — used directly in Priya's diagnosis and treatment plan."},
+    {step:"Prescription filled", data:"PBS record created", use:"Administrative data — used to monitor medicine use and cost nationally, not just for Priya."},
+    {step:"Hospital admission for pneumonia", data:"Hospital admission record created", use:"Used for Priya's care in hospital, and feeds national hospital statistics on admissions, length of stay and outcomes."}
+  ];
+  var traceEl = document.getElementById('trace');
+  traceData.forEach(function(t, i){
+    var item = document.createElement('div');
+    item.className = 'trace-item';
+    item.innerHTML =
+      '<button class="trace-toggle" aria-expanded="false">' +
+        '<span>' + (i+1) + '. ' + t.step + '</span><span class="chev">›</span>' +
+      '</button>' +
+      '<div class="trace-detail"><div class="trace-detail-inner">' +
+        '<p style="margin-bottom:.3rem;">Data generated: <span class="data-name">' + t.data + '</span></p>' +
+        '<p style="margin:0;">' + t.use + '</p>' +
+      '</div></div>';
+    var toggle = item.querySelector('.trace-toggle');
+    toggle.addEventListener('click', function(){
+      var open = item.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    traceEl.appendChild(item);
+  });
+
+  /* ---------------- Types grid ---------------- */
+  var typesData = [
+    {
+      title: 'Administrative data',
+      def: "Generated automatically as people move through the health system — when a GP records a consultation, a pharmacist fills a script, or a hospital admits a patient. It's a by-product of care and funding, not a dedicated research exercise.",
+      examples: ['Medicare Benefits Schedule (MBS) claims', 'Pharmaceutical Benefits Scheme (PBS) records', 'Hospital admission data'],
+      use: "Captures almost every interaction across the country, making it useful for monitoring how the system is used — though it doesn't always capture what happened during the encounter, or why."
+    },
+    {
+      title: 'Survey data',
+      def: "Collected by directly asking people about their health, behaviours or circumstances — either once (cross-sectional) or repeatedly over time (longitudinal).",
+      examples: ['ABS National Health Survey', 'AIHW National Drug Strategy Household Survey', 'HILDA Survey (longitudinal)'],
+      use: "Captures things administrative data can't, like self-reported symptoms and risk factors — valuable for understanding population health status and how it changes over time."
+    },
+    {
+      title: 'Clinical registries',
+      def: "Condition- or treatment-specific collections built from information gathered during care or clinical trials, tracking outcomes for a defined group of patients.",
+      examples: ['Australia and New Zealand Dialysis and Transplant Registry'],
+      use: "A direct line from clinical data to research evidence — primarily used to understand what treatments work, and for whom."
+    },
+    {
+      title: 'Surveillance systems',
+      def: "Built to collect data in close to real time, so a threat to public health can be identified and acted on quickly.",
+      examples: ['National Notifiable Diseases Surveillance System'],
+      use: "Where population-level, near-real-time monitoring lives — you'll come back to this type in the next section, on public health informatics."
+    }
+  ];
+  var typesGrid = document.getElementById('types-grid');
+  typesData.forEach(function(t){
+    var card = document.createElement('div');
+    card.className = 'type-card';
+    var examplesHtml = t.examples.map(function(e){ return '<span class="type-example">' + e + '</span>'; }).join('');
+    card.innerHTML =
+      '<div class="type-card-head"><span>' + t.title + '</span><span class="chev">›</span></div>' +
+      '<div class="type-detail"><div class="type-detail-inner">' +
+        '<p style="margin:0 0 .3rem;">' + t.def + '</p>' +
+        examplesHtml +
+        '<p style="margin:.3rem 0 0;">' + t.use + '</p>' +
+      '</div></div>';
+    card.addEventListener('click', function(){ card.classList.toggle('open'); });
+    typesGrid.appendChild(card);
+  });
+
+  /* ---------------- Sort activity ---------------- */
+  var bins = [
+    {type:'admin', label:'Administrative data'},
+    {type:'survey', label:'Survey data'},
+    {type:'registry', label:'Clinical registry'},
+    {type:'surveillance', label:'Surveillance data'}
+  ];
+  var items = [
+    {type:'admin', short:'MBS claim', text:'MBS claim for a GP consultation'},
+    {type:'survey', short:'National Health Survey', text:'ABS National Health Survey response'},
+    {type:'registry', short:'Dialysis & Transplant Registry', text:'Entry in the Australia & NZ Dialysis and Transplant Registry'},
+    {type:'surveillance', short:'NNDSS report', text:'Case report to the National Notifiable Diseases Surveillance System'},
+    {type:'admin', short:'PBS record', text:'PBS record of a filled prescription'},
+    {type:'survey', short:'Drug Strategy Survey', text:'National Drug Strategy Household Survey response'}
+  ];
+  var binsEl = document.getElementById('sort-bins');
+  bins.forEach(function(b){
+    var el = document.createElement('button');
+    el.className = 'sort-bin';
+    el.dataset.type = b.type;
+    el.innerHTML = '<span>' + b.label + '</span><div class="bin-list"></div>';
+    binsEl.appendChild(el);
+  });
+  var itemsEl = document.getElementById('sort-items');
+  items.forEach(function(it, idx){
+    var el = document.createElement('button');
+    el.className = 'sort-item';
+    el.dataset.type = it.type;
+    el.dataset.short = it.short;
+    el.textContent = it.text;
+    itemsEl.appendChild(el);
+  });
+  var selectedItem = null;
+  var sortPlaced = 0;
+  var sortTotal = items.length;
+  itemsEl.querySelectorAll('.sort-item').forEach(function(item){
+    item.addEventListener('click', function(){
+      if(item.classList.contains('placed')) return;
+      itemsEl.querySelectorAll('.sort-item').forEach(function(i){ i.classList.remove('selected'); });
+      item.classList.add('selected');
+      selectedItem = item;
+    });
+  });
+  binsEl.querySelectorAll('.sort-bin').forEach(function(bin){
+    bin.addEventListener('click', function(){
+      if(!selectedItem) return;
+      if(selectedItem.dataset.type === bin.dataset.type){
+        selectedItem.classList.add('placed');
+        selectedItem.classList.remove('selected');
+        var line = document.createElement('div');
+        line.textContent = '✓ ' + selectedItem.dataset.short;
+        bin.querySelector('.bin-list').appendChild(line);
+        sortPlaced++;
+        document.getElementById('sort-progress').textContent = sortPlaced + ' of ' + sortTotal + ' placed';
+        selectedItem = null;
+        if(sortPlaced === sortTotal){ checkLo1(); }
+      } else {
+        bin.classList.add('wrong-flash');
+        setTimeout(function(){ bin.classList.remove('wrong-flash'); }, 400);
+      }
+    });
+  });
+
+  /* ---------------- Generic quiz builder ---------------- */
+  function buildQuiz(container, questions, onComplete){
+    var answered = 0;
+    questions.forEach(function(q){
+      var qEl = document.createElement('div');
+      qEl.className = 'quiz-q';
+      var optsHtml = '';
+      q.options.forEach(function(opt, i){
+        optsHtml += '<button class="quiz-option" data-i="' + i + '">' + opt + '</button>';
+      });
+      qEl.innerHTML = '<p class="q-text">' + q.q + '</p><div class="quiz-options">' + optsHtml + '</div><p class="quiz-feedback" style="display:none;"></p>';
+      container.appendChild(qEl);
+      var optionEls = qEl.querySelectorAll('.quiz-option');
+      var feedback = qEl.querySelector('.quiz-feedback');
+      optionEls.forEach(function(optEl){
+        optEl.addEventListener('click', function(){
+          var i = parseInt(optEl.dataset.i, 10);
+          optionEls.forEach(function(o, oi){
+            o.disabled = true;
+            if(oi === q.correct) o.classList.add('correct');
+            else if(oi === i) o.classList.add('incorrect');
+          });
+          feedback.style.display = 'block';
+          feedback.textContent = (i === q.correct ? 'Correct. ' : 'Not quite. ') + q.explain;
+          answered++;
+          if(answered === questions.length && onComplete) onComplete();
+        });
+      });
+    });
+  }
+
+  var quizLo1 = [
+    {
+      q: "Which of these best defines health data?",
+      options: [
+        "Any information collected during a hospital admission",
+        "Information generated through health-related interactions — diagnoses, prescriptions, survey responses — used to understand and improve health",
+        "Statistics published annually by state health departments",
+        "Genetic information stored in a laboratory database"
+      ],
+      correct: 1,
+      explain: "Health data covers a much wider range of sources than any one of these — administrative, clinical, survey and surveillance data all count."
+    },
+    {
+      q: "A pharmacist dispenses Priya's antibiotics under the PBS. What type of health data does this create?",
+      options: ["Survey data", "Administrative data", "Clinical registry data", "Surveillance data"],
+      correct: 1,
+      explain: "PBS records are generated as a routine part of funding and monitoring medicine use — that makes them administrative data, even though they also matter for Priya's care."
+    },
+    {
+      q: "True or false: health data is only useful for treating the individual patient it belongs to.",
+      options: ["True", "False"],
+      correct: 1,
+      explain: "Aggregated and linked, the same data that treats one patient can also monitor population health, inform policy, and support research — well beyond the original encounter."
+    }
+  ];
+  var lo1QuizDone = false;
+  buildQuiz(document.getElementById('quiz-lo1'), quizLo1, function(){ lo1QuizDone = true; checkLo1(); });
+
+  function checkLo1(){
+    if(sortPlaced === sortTotal && lo1QuizDone){
+      document.getElementById('pill-lo1').classList.add('complete');
+    }
+  }
+
+  /* ---------------- Bridge / zoom ---------------- */
+  document.getElementById('zoom-btn').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Zoomed out ✓';
+    var stage = document.getElementById('zoom-stage');
+    var card = document.getElementById('zoom-card');
+    card.style.opacity = '0';
+    card.style.transform = 'scale(.85)';
+
+    var ghostCount = reduced ? 6 : 18;
+    for(var i = 0; i < ghostCount; i++){
+      (function(i){
+        var g = document.createElement('div');
+        g.className = 'ghost-card';
+        var x = (Math.random() * 160 - 80);
+        var y = (Math.random() * 110 - 55);
+        g.style.setProperty('--x', x + 'px');
+        g.style.setProperty('--y', y + 'px');
+        g.style.animationDelay = (reduced ? 0 : i * 30) + 'ms';
+        stage.appendChild(g);
+      })(i);
+    }
+
+    setTimeout(function(){
+      stage.innerHTML =
+        '<div class="zoom-chart">' +
+          '<p class="chart-title">Influenza-like illness notifications — by week</p>' +
+          '<svg class="trend-svg" viewBox="0 0 300 100" preserveAspectRatio="none">' +
+            '<polyline points="0,80 40,72 80,68 120,55 160,38 200,20 240,15 280,25" fill="none" stroke="#1F6F6B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</svg>' +
+          '<p class="chart-caption">Illustrative trend. This is what public health informatics does with data like Priya\'s: aggregate it to reveal patterns no single record could show.</p>' +
+        '</div>';
+    }, reduced ? 100 : 1300);
+  });
+
+  /* ---------------- Flow diagram ---------------- */
+  var flowSteps = [
+    "Clinician or lab identifies a notifiable condition",
+    "Notification sent to the state or territory health authority",
+    "Data forwarded to the National Notifiable Diseases Surveillance System",
+    "Analysed nationally to detect outbreaks and guide public health action"
+  ];
+  var flowEl = document.getElementById('flow');
+  flowSteps.forEach(function(s, i){
+    var step = document.createElement('div');
+    step.className = 'flow-step';
+    step.textContent = s;
+    flowEl.appendChild(step);
+    if(i < flowSteps.length - 1){
+      var arrow = document.createElement('div');
+      arrow.className = 'flow-arrow';
+      arrow.textContent = '→';
+      flowEl.appendChild(arrow);
+    }
+  });
+
+  /* ---------------- Dashboard chart + question ---------------- */
+  var screeningData = [
+    {label:'Major cities', value:58},
+    {label:'Inner regional', value:52},
+    {label:'Outer regional', value:45},
+    {label:'Remote & very remote', value:38}
+  ];
+  var chartPanel = document.getElementById('chart-panel');
+  screeningData.forEach(function(d){
+    var wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    var barHeight = (d.value / 70 * 100).toFixed(0) + '%';
+    wrap.innerHTML =
+      '<span class="bar-value">' + d.value + '%</span>' +
+      '<div class="bar" style="height:' + barHeight + ';"></div>' +
+      '<span class="bar-label">' + d.label + '</span>';
+    chartPanel.appendChild(wrap);
+  });
+
+  var dashQuiz = [
+    {
+      q: "This chart shows cervical screening participation by remoteness area. Which public health action would this data most directly support?",
+      options: [
+        "Deciding Priya's individual treatment plan",
+        "Billing Priya's GP for her consultation",
+        "Targeting a screening promotion campaign at under-screened regional and remote areas"
+      ],
+      correct: 2,
+      explain: "Aggregated by population group, this data points to where a targeted intervention would have the most impact — that's public health informatics turning data into population-level action."
+    }
+  ];
+  buildQuiz(document.getElementById('dash-question'), dashQuiz, function(){
+    document.getElementById('pill-lo2').classList.add('complete');
+  });
+
+  /* ---------------- Match activity ---------------- */
+  var pairs = [
+    {id:'registry', type:'Clinical registry', func:'Supports research into treatment outcomes'},
+    {id:'surveillance', type:'Surveillance system', func:'Enables early detection of and response to outbreaks'},
+    {id:'admin', type:'Administrative data (MBS/PBS)', func:'Shows patterns in health service and medicine use'},
+    {id:'survey', type:'Survey data', func:'Identifies risk factors and health behaviours across the population'}
+  ];
+  var matchEl = document.getElementById('match');
+  var leftCol = document.createElement('div');
+  leftCol.className = 'match-col';
+  var rightCol = document.createElement('div');
+  rightCol.className = 'match-col';
+  matchEl.appendChild(leftCol);
+  matchEl.appendChild(rightCol);
+
+  pairs.forEach(function(p){
+    var chip = document.createElement('button');
+    chip.className = 'match-chip';
+    chip.dataset.id = p.id;
+    chip.textContent = p.type;
+    leftCol.appendChild(chip);
+  });
+  var shuffled = pairs.slice().sort(function(){ return Math.random() - 0.5; });
+  shuffled.forEach(function(p){
+    var chip = document.createElement('button');
+    chip.className = 'match-chip';
+    chip.dataset.id = p.id;
+    chip.textContent = p.func;
+    rightCol.appendChild(chip);
+  });
+
+  var selectedLeft = null;
+  var matched = 0;
+  var matchTotal = pairs.length;
+
+  leftCol.querySelectorAll('.match-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      if(chip.classList.contains('matched')) return;
+      leftCol.querySelectorAll('.match-chip').forEach(function(c){ c.classList.remove('selected'); });
+      chip.classList.add('selected');
+      selectedLeft = chip;
+    });
+  });
+  rightCol.querySelectorAll('.match-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      if(chip.classList.contains('matched') || !selectedLeft) return;
+      if(chip.dataset.id === selectedLeft.dataset.id){
+        chip.classList.add('matched');
+        selectedLeft.classList.add('matched');
+        selectedLeft.classList.remove('selected');
+        matched++;
+        document.getElementById('match-progress').textContent = matched + ' of ' + matchTotal + ' matched';
+        selectedLeft = null;
+      } else {
+        chip.classList.add('wrong-flash');
+        selectedLeft.classList.add('wrong-flash');
+        var badLeft = selectedLeft;
+        setTimeout(function(){
+          chip.classList.remove('wrong-flash');
+          badLeft.classList.remove('wrong-flash');
+          badLeft.classList.remove('selected');
+        }, 450);
+        selectedLeft = null;
+      }
+    });
+  });
+
+  /* ---------------- Rail scroll tracking ---------------- */
+  var pillLo1 = document.getElementById('pill-lo1');
+  var pillLo2 = document.getElementById('pill-lo2');
+  var secLo1 = document.getElementById('lo1');
+  var secLo2 = document.getElementById('lo2');
+  var observer = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        if(entry.target === secLo1){ pillLo1.classList.add('active'); pillLo2.classList.remove('active'); }
+        if(entry.target === secLo2){ pillLo2.classList.add('active'); pillLo1.classList.remove('active'); }
+      }
+    });
+  }, {rootMargin:'-35% 0px -55% 0px'});
+  observer.observe(secLo1);
+  observer.observe(secLo2);
+  pillLo1.addEventListener('click', function(){ secLo1.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); });
+  pillLo2.addEventListener('click', function(){ secLo2.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); });
+
+})();
+</script>
+</body>
+</html>
